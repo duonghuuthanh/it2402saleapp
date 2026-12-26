@@ -1,8 +1,12 @@
-from sqlalchemy import Column, Integer, String, Float, Text, ForeignKey, Enum
+from dis import FOR_ITER
+
+from sqlalchemy import Column, Integer, String, Float, Text, ForeignKey, Enum, DateTime
 from sqlalchemy.orm import relationship
 from eapp import db, app
 from enum import Enum as RoleEnum
 from flask_login import UserMixin
+from datetime import datetime
+
 
 class BaseModel(db.Model):
     __abstract__ = True
@@ -21,6 +25,7 @@ class User(BaseModel, UserMixin):
     password = Column(String(100), nullable=False)
     avatar = Column(String(100), default='https://res.cloudinary.com/dxxwcby8l/image/upload/v1646729533/zuur9gzztcekmyfenkfr.jpg')
     user_role = Column(Enum(UserRoleEnum), default=UserRoleEnum.USER)
+    receipts = relationship('Receipt', backref='user', lazy=True)
 
     def __str__(self):
         return self.name
@@ -40,9 +45,23 @@ class Product(BaseModel):
     image = Column(String(100))
     price = Column(Float, default=0)
     category_id = Column(Integer, ForeignKey(Category.id), nullable=False)
+    details = relationship('ReceiptDetails', backref='product', lazy=True)
 
     def __str__(self):
         return self.name
+
+
+class Receipt(BaseModel):
+    created_date = Column(DateTime, default=datetime.now())
+    user_id = Column(Integer, ForeignKey(User.id), nullable=False)
+    details = relationship('ReceiptDetails', backref='receipt', lazy=True)
+
+
+class ReceiptDetails(BaseModel):
+    quantity = Column(Integer, default=0)
+    price = Column(Float, default=0)
+    receipt_id = Column(Integer, ForeignKey(Receipt.id), nullable=False)
+    product_id = Column(Integer, ForeignKey(Product.id), nullable=False)
 
 
 if __name__ == '__main__':
@@ -51,94 +70,98 @@ if __name__ == '__main__':
 
         import hashlib
 
-        u = User(name='admin', username='admin', password=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()), user_role=UserRoleEnum.ADMIN)
+        u = User(name='admin', username='admin',
+                 password=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()),
+                 user_role=UserRoleEnum.ADMIN)
         db.session.add(u)
         db.session.commit()
 
-        # c1 = Category(name='Mobile')
-        # c2 = Category(name='Tablet')
-        # c3 = Category(name='Laptop')
-        # c4 = Category(name='Desktop')
-        #
-        # db.session.add_all([c1, c2, c3, c4])
-        # db.session.commit()
-        #
-        # products = [{
-        #     "id": 1,
-        #     "name": "iPhone 7 Plus",
-        #     "description": "Apple, 32GB, RAM: 3GB, iOS13",
-        #     "price": 17000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647056401/ipmsmnxjydrhpo21xrd8.jpg",
-        #     "category_id": 1
-        # }, {
-        #     "id": 2,
-        #     "name": "iPad Pro 2020",
-        #     "description": "Apple, 128GB, RAM: 6GB",
-        #     "price": 37000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1646729533/zuur9gzztcekmyfenkfr.jpg",
-        #     "category_id": 2
-        # }, {
-        #     "id": 3,
-        #     "name": "Galaxy Note 10 Plus",
-        #     "description": "Samsung, 64GB, RAML: 6GB",
-        #     "price": 24000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647248722/r8sjly3st7estapvj19u.jpg",
-        #     "category_id": 1
-        # }, {
-        #     "id": 1,
-        #     "name": "iPhone 7 Plus",
-        #     "description": "Apple, 32GB, RAM: 3GB, iOS13",
-        #     "price": 17000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647056401/ipmsmnxjydrhpo21xrd8.jpg",
-        #     "category_id": 1
-        # }, {
-        #     "id": 2,
-        #     "name": "iPad Pro 2020",
-        #     "description": "Apple, 128GB, RAM: 6GB",
-        #     "price": 37000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1646729533/zuur9gzztcekmyfenkfr.jpg",
-        #     "category_id": 2
-        # }, {
-        #     "id": 3,
-        #     "name": "Galaxy Note 10 Plus",
-        #     "description": "Samsung, 64GB, RAML: 6GB",
-        #     "price": 24000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647248722/r8sjly3st7estapvj19u.jpg",
-        #     "category_id": 1
-        # }, {
-        #     "id": 1,
-        #     "name": "iPhone 7 Plus",
-        #     "description": "Apple, 32GB, RAM: 3GB, iOS13",
-        #     "price": 17000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647056401/ipmsmnxjydrhpo21xrd8.jpg",
-        #     "category_id": 1
-        # }, {
-        #     "id": 2,
-        #     "name": "iPad Pro 2020",
-        #     "description": "Apple, 128GB, RAM: 6GB",
-        #     "price": 37000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1646729533/zuur9gzztcekmyfenkfr.jpg",
-        #     "category_id": 2
-        # }, {
-        #     "id": 3,
-        #     "name": "Galaxy Note 10 Plus",
-        #     "description": "Samsung, 64GB, RAML: 6GB",
-        #     "price": 24000000,
-        #     "image":
-        #         "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647248722/r8sjly3st7estapvj19u.jpg",
-        #     "category_id": 1
-        # }]
-        #
-        # for x in products:
-        #     p = Product(name=x['name'], description=x['description'], price=x['price'], image=x['image'], category_id=x['category_id'])
-        #     db.session.add(p)
-        #
-        # db.session.commit()
+        c1 = Category(name='Mobile')
+        c2 = Category(name='Tablet')
+        c3 = Category(name='Laptop')
+        c4 = Category(name='Desktop')
+
+        db.session.add_all([c1, c2, c3, c4])
+        db.session.commit()
+
+        products = [{
+            "id": 1,
+            "name": "iPhone 7 Plus",
+            "description": "Apple, 32GB, RAM: 3GB, iOS13",
+            "price": 17000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647056401/ipmsmnxjydrhpo21xrd8.jpg",
+            "category_id": 1
+        }, {
+            "id": 2,
+            "name": "iPad Pro 2020",
+            "description": "Apple, 128GB, RAM: 6GB",
+            "price": 37000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1646729533/zuur9gzztcekmyfenkfr.jpg",
+            "category_id": 2
+        }, {
+            "id": 3,
+            "name": "Galaxy Note 10 Plus",
+            "description": "Samsung, 64GB, RAML: 6GB",
+            "price": 24000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647248722/r8sjly3st7estapvj19u.jpg",
+            "category_id": 1
+        }, {
+            "id": 1,
+            "name": "iPhone 7 Plus",
+            "description": "Apple, 32GB, RAM: 3GB, iOS13",
+            "price": 17000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647056401/ipmsmnxjydrhpo21xrd8.jpg",
+            "category_id": 1
+        }, {
+            "id": 2,
+            "name": "iPad Pro 2020",
+            "description": "Apple, 128GB, RAM: 6GB",
+            "price": 37000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1646729533/zuur9gzztcekmyfenkfr.jpg",
+            "category_id": 2
+        }, {
+            "id": 3,
+            "name": "Galaxy Note 10 Plus",
+            "description": "Samsung, 64GB, RAML: 6GB",
+            "price": 24000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647248722/r8sjly3st7estapvj19u.jpg",
+            "category_id": 1
+        }, {
+            "id": 1,
+            "name": "iPhone 7 Plus",
+            "description": "Apple, 32GB, RAM: 3GB, iOS13",
+            "price": 17000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647056401/ipmsmnxjydrhpo21xrd8.jpg",
+            "category_id": 1
+        }, {
+            "id": 2,
+            "name": "iPad Pro 2020",
+            "description": "Apple, 128GB, RAM: 6GB",
+            "price": 37000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1646729533/zuur9gzztcekmyfenkfr.jpg",
+            "category_id": 2
+        }, {
+            "id": 3,
+            "name": "Galaxy Note 10 Plus",
+            "description": "Samsung, 64GB, RAML: 6GB",
+            "price": 24000000,
+            "image":
+                "https://res.cloudinary.com/dxxwcby8l/image/upload/v1647248722/r8sjly3st7estapvj19u.jpg",
+            "category_id": 1
+        }]
+
+        for x in products:
+            p = Product(name=x['name'], description=x['description'],
+                        price=x['price'], image=x['image'],
+                        category_id=x['category_id'])
+            db.session.add(p)
+
+        db.session.commit()
