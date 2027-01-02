@@ -143,7 +143,8 @@ def delete_cart(product_id):
 @login_required
 def pay():
     try:
-        pass
+        cart = session.get('cart')
+        dao.add_receipt(cart)
     except:
         return {'status': 500, 'err_msg': 'Hệ thống đang bị lỗi!'}
     else:

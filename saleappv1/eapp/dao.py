@@ -1,8 +1,10 @@
-from eapp.models import Category, Product, User
+from eapp.models import Category, Product, User, Receipt, ReceiptDetails
 from eapp import app, db
 import hashlib
 from sqlalchemy import func
 import cloudinary.uploader
+from flask_login import current_user
+from datetime import datetime
 
 
 def load_categories():
@@ -51,6 +53,39 @@ def add_user(name, username, password, avatar):
     db.session.add(u)
     db.session.commit()
 
+
+def add_receipt(cart):
+    if cart:
+        r = Receipt(user=current_user)
+        db.session.add(r)
+
+        for c in cart.values():
+            d = ReceiptDetails(quantity=c['quantity'], price=c['price'], receipt=r, product_id=c['id'])
+            db.session.add(d)
+
+        db.session.commit()
+
+
+def stats_revenue_by_product(kw=None):
+    query = (db.session.query(Product.id, Product.name, func.sum(ReceiptDetails.price*ReceiptDetails.quantity))
+             .join(ReceiptDetails, ReceiptDetails.product_id==Product.id))
+
+    if kw:
+        query = query.filter(Product.name.contains(kw))
+
+    return query.order_by(Product.id).group_by(Product.id).all()
+
+
+def stats_revenue_by_time(time='month', year=None):
+    if not year:
+        year = datetime.now().year
+
+    return (db.session.query(func.extract(time, Receipt.created_date), func.sum(ReceiptDetails.price*ReceiptDetails.quantity))
+            .join(ReceiptDetails, ReceiptDetails.receipt_id==Receipt.id).filter(func.extract('year', Receipt.created_date)==year)
+            .group_by(func.extract(time, Receipt.created_date)).all())
+
+
+
 if __name__ == '__main__':
     with app.app_context():
-        print(count_products_by_category())
+        print(stats_revenue_by_time())

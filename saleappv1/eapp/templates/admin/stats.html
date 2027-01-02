@@ -2,4 +2,95 @@
 
 {% block body %}
 <h1 class="text-success text-center mt-1">THỐNG KÊ BÁO CÁO</h1>
+
+
+<form method="get" action="">
+  <div class="mt-3">
+    <input type="text" placeholder="Tên sản phẩm..." class="form-control" name="kw" />
+  </div>
+  <div class="mt-3">
+    <div class="row">
+      <div class="col-6">
+        <select class="form-control" name="time">
+          <option value="month">Theo tháng</option>
+          <option value="quarter">Theo quý</option>
+        </select>
+      </div>
+      <div class="col-6">
+        <input type="number" placeholder="Năm..." class="form-control" name="year" />
+      </div>
+    </div>
+  </div>
+  <div class="mt-3">
+    <button class="btn btn-success">Thống kê</button>
+  </div>
+</form>
+
+<div class="row mt-2">
+  <div class="col-5">
+    <table class="table">
+      <tr>
+        <th>Id</th>
+        <th>Tên sản phẩm</th>
+        <th>Doanh thu</th>
+      </tr>
+      {% for s in revenue_product %}
+      <tr>
+        <td>{{ s[0] }}</td>
+        <td>{{ s[1] }}</td>
+        <td>{{ "{:,}".format(s[2]) }} VNĐ</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="col-7">
+    <canvas id="myChart1"></canvas>
+  </div>
+</div>
+
+<div class="row mt-2">
+  <div class="col-5">
+    <table class="table">
+      <tr>
+        <th>Thời gian</th>
+        <th>Doanh thu</th>
+      </tr>
+      {% for s in revenue_time %}
+      <tr>
+        <td>{{ s[0] }}</td>
+        <td>{{ "{:,}".format(s[1]) }} VNĐ</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="col-7">
+    <canvas id="myChart2"></canvas>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/draw.js') }}"></script>
+
+<script>
+  let data1 = [];
+  let data2 = [];
+  let label1 = [];
+  let label2 = [];
+
+  {% for s in revenue_product %}
+    data1.push({{ s[2] }});
+    label1.push('{{ s[1] }}');
+  {% endfor %}
+
+  {% for s in revenue_time %}
+    data2.push({{ s[1] }});
+    label2.push({{ s[0] }});
+  {% endfor %}
+
+  window.onload = function() {
+    drawChart(data1, label1, 'Doanh thu theo sản phẩm', 'bar', 'myChart1');
+    drawChart(data2, label2, 'Doanh thu theo thời gian', 'bar', 'myChart2');
+  }
+
+</script>
 {% endblock %}
